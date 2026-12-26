@@ -6,6 +6,7 @@
 //! - [`filter`]: noise, speckle and contrast
 //! - [`segment`]: threshold, areas, touching cells
 //! - [`register`]: align two images of the same thing
+//! - [`volume`]: CT and MRI in three dimensions, in millimetres
 //! - [`measure`]: agreement between an area that was found and the true area, image quality
 //!
 //! This is research code. It is not a medical device and not a safety system.
@@ -17,6 +18,7 @@ pub mod motion;
 pub mod register;
 pub mod segment;
 pub mod strain;
+pub mod volume;
 
 /// An image or a mask, stored row by row.
 #[derive(Clone, Debug, PartialEq)]

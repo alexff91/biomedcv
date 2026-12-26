@@ -63,6 +63,10 @@ fn place(m: &Matrix, r: f64, c: f64) -> (f64, f64) {
     (m[0] * r + m[1] * c + m[2], m[3] * r + m[4] * c + m[5])
 }
 
+/// Values between pixels are only an estimate. This limits the accuracy to about 5% of a pixel,
+/// however clear the image is. The share was measured on images with a known movement.
+pub(crate) const BETWEEN: f64 = 0.05;
+
 /// Finds the movement that makes `moving` look like `fixed`.
 ///
 /// The brightness may differ by a factor and an offset. The images must come from the same kind
@@ -328,7 +332,7 @@ fn refine(fixed: &Image<f32>, moving: &Image<f32>, start: Matrix, kind: Kind) ->
             }).fold(0.0, f64::max)
         }).fold(0.0, f64::max)
     });
-    Ok((matrix, (corner * error.max(0.0) * shared).sqrt()))
+    Ok((matrix, (corner * error.max(0.0) * shared).sqrt().hypot(BETWEEN)))
 }
 
 /// The equations of one step, the error that is left, and the best brightness factor and offset.
@@ -364,7 +368,7 @@ fn moved(m: &Matrix, step: &[f64], centre: (f64, f64), size: f64, kind: Kind) ->
 }
 
 /// Gauss elimination with pivoting.
-fn solve(mut a: Vec<f64>, mut b: Vec<f64>, n: usize) -> Option<Vec<f64>> {
+pub(crate) fn solve(mut a: Vec<f64>, mut b: Vec<f64>, n: usize) -> Option<Vec<f64>> {
     for i in 0..n {
         let p = (i..n).max_by(|x, y| a[x * n + i].abs().total_cmp(&a[y * n + i].abs()))?;
         if a[p * n + i].abs() < 1e-12 {

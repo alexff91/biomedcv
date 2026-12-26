@@ -42,6 +42,58 @@ pub fn otsu(image: &Image<u8>) -> Threshold {
     Threshold { value: best.0, confidence: (best.1 / total).clamp(0.0, 1.0) }
 }
 
+/// Splits the values into `classes` groups (2 to 5) with the smallest variance inside the groups.
+///
+/// Returns the largest value of every group but the last, and a confidence from 0 to 1.
+/// Works for images and volumes, because the position of a value does not matter.
+pub fn classes(values: &[u8], classes: usize) -> Result<(Vec<u8>, f64), Error> {
+    if !(2..=5).contains(&classes) {
+        return Err(Error::Options);
+    }
+    let mut count = [0f64; 257];
+    let (mut sum, mut square) = ([0f64; 257], [0f64; 257]);
+    values.iter().for_each(|v| count[*v as usize + 1] += 1.0);
+    if count.iter().filter(|c| **c > 0.0).count() < classes {
+        return Err(Error::TooFewPoints);
+    }
+    for v in 0..256 {
+        let (c, x) = (count[v + 1], v as f64);
+        sum[v + 1] = sum[v] + c * x;
+        square[v + 1] = square[v] + c * x * x;
+        count[v + 1] += count[v];
+    }
+    // Squared differences from the mean for the values a..b.
+    let inside = |a: usize, b: usize| {
+        let n = count[b] - count[a];
+        if n > 0.0 { (square[b] - square[a] - (sum[b] - sum[a]).powi(2) / n).max(0.0) } else { f64::INFINITY }
+    };
+    // cost[b]: the best split of the values below b into the groups so far.
+    let mut cost: Vec<f64> = (0..=256).map(|b| inside(0, b)).collect();
+    let mut cuts = Vec::new();
+    for _ in 1..classes {
+        let mut next = vec![f64::INFINITY; 257];
+        let mut from = vec![0usize; 257];
+        for b in 1..=256 {
+            for (a, before) in cost.iter().enumerate().take(b).skip(1) {
+                let c = before + inside(a, b);
+                if c < next[b] {
+                    (next[b], from[b]) = (c, a);
+                }
+            }
+        }
+        cost = next;
+        cuts.push(from);
+    }
+    let mut limits = Vec::new();
+    let mut b = 256;
+    for from in cuts.iter().rev() {
+        b = from[b];
+        limits.push((b - 1) as u8);
+    }
+    limits.reverse();
+    Ok((limits, (1.0 - cost[256] / inside(0, 256)).clamp(0.0, 1.0)))
+}
+
 /// Distance from every pixel inside the mask to the nearest pixel outside it.
 ///
 /// `spacing` is the size of a pixel (height, width), for example in millimetres.
@@ -68,7 +120,7 @@ pub fn distance(mask: &Image<bool>, spacing: (f64, f64)) -> Result<Image<f64>, E
 
 /// For every position the smallest value of start[k] + (distance to k) squared.
 /// Method of Felzenszwalb and Huttenlocher, 2012.
-fn lower_envelope(start: &[f64], pixel: f64, out: &mut [f64]) {
+pub(crate) fn lower_envelope(start: &[f64], pixel: f64, out: &mut [f64]) {
     let mut low: Vec<(usize, f64)> = Vec::new(); // parabola and where it starts to be the lowest
     for (q, value) in start.iter().enumerate().filter(|(_, v)| v.is_finite()) {
         let x = q as f64 * pixel;
@@ -329,6 +381,14 @@ mod tests {
         let t = otsu(&two);
         assert!(t.value >= 12 && t.value < 200 && t.confidence > 0.99);
         assert_eq!(otsu(&Image::new(2, 2, vec![9; 4]).unwrap()), Threshold { value: 9, confidence: 0.0 });
+    }
+
+    #[test]
+    fn classes_find_three_groups() {
+        let (limits, confidence) = classes(&[10, 11, 12, 100, 101, 200, 201, 203], 3).unwrap();
+        assert!((12..100).contains(&limits[0]) && (101..200).contains(&limits[1]) && confidence > 0.99);
+        assert_eq!(classes(&[1, 2], 3), Err(Error::TooFewPoints));
+        assert_eq!(classes(&[1, 2], 1), Err(Error::Options));
     }
 
     #[test]

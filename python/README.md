@@ -5,7 +5,7 @@ Computer vision for biomedical images. Where a result can be wrong, the library 
 ## Install from source
 
 ```
-pip install ".[video]"
+pip install ".[video,files]"
 ```
 
 ## Movement between two images
@@ -24,6 +24,21 @@ labels, count, confidence = biomedcv.find_cells(image)
 for cell in biomedcv.regions(labels, image):
     print(cell.area, cell.length, cell.width, cell.mean)
 ```
+
+## CT and MRI in three dimensions
+
+```python
+from biomedcv import ct, io, mri, volume
+
+scan = io.read_dicom("folder")             # or io.read_nifti("scan.nii.gz")
+lungs = ct.lungs(scan)
+lungs.millilitres
+io.write_nifti(lungs, "lungs.nii.gz")
+
+labels, confidence = mri.tissues(t1, brain_mask)
+```
+
+A `Volume` holds the values and the distance between voxels, so radii are in millimetres and sizes in millilitres.
 
 ## Two visits of one patient
 
@@ -71,6 +86,8 @@ The first area comes from you or from any detector.
 
 | Script | What it shows |
 |---|---|
+| `examples/align_volumes.py` | Alignment of real CT and MRI scans, next to SimpleITK |
+| `examples/ct_and_mri.py` | Lungs in CT and tissues in MRI, compared with reference masks |
 | `examples/align_images.py` | Alignment of CT, MRI, microscopy and retina images, next to OpenCV |
 | `examples/count_cells.py` | Counting cells that touch each other |
 | `examples/stiff_area.py` | Stiff area in synthetic ultrasound video |

@@ -1,5 +1,7 @@
 //! Python access to the Rust crate. The public functions are in the `biomedcv` package.
 
+mod volume;
+
 use biomedcv::{approach, filter, measure, motion, register, segment, strain, Error, Grid, Image};
 use numpy::{ndarray::Array2, IntoPyArray, PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
 use pyo3::{exceptions::PyValueError, prelude::*};
@@ -272,5 +274,6 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(border_distance, m)?)?;
     m.add_function(wrap_pyfunction!(psnr, m)?)?;
     m.add_function(wrap_pyfunction!(ssim, m)?)?;
+    volume::add(m)?;
     m.add_class::<Pool>()
 }

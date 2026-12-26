@@ -101,20 +101,26 @@ pub fn border_distance(found: &Image<bool>, truth: &Image<bool>, spacing: (f64, 
     let along = |line: &Image<bool>, to: &Image<f64>| -> Vec<f64> {
         line.values.iter().zip(&to.values).filter(|(v, _)| **v).map(|(_, d)| *d).collect()
     };
-    let (mut there, back) = (along(&a, &to_b), along(&b, &to_a));
-    if there.is_empty() || back.is_empty() {
-        return Ok(None);
+    Ok(BorderDistance::from_both(along(&a, &to_b), along(&b, &to_a)))
+}
+
+impl BorderDistance {
+    /// From the distances in both directions. Nothing if one of the areas is empty.
+    pub(crate) fn from_both(mut there: Vec<f64>, back: Vec<f64>) -> Option<Self> {
+        if there.is_empty() || back.is_empty() {
+            return None;
+        }
+        there.extend(back);
+        there.sort_by(f64::total_cmp);
+        let place = 0.95 * (there.len() - 1) as f64;
+        let (k, part) = (place as usize, place % 1.0);
+        let next = there[(k + 1).min(there.len() - 1)];
+        Some(Self {
+            largest: there[there.len() - 1],
+            percentile_95: there[k] + part * (next - there[k]),
+            mean: there.iter().sum::<f64>() / there.len() as f64,
+        })
     }
-    there.extend(back);
-    there.sort_by(f64::total_cmp);
-    let place = 0.95 * (there.len() - 1) as f64;
-    let (k, part) = (place as usize, place % 1.0);
-    let next = there[(k + 1).min(there.len() - 1)];
-    Ok(Some(BorderDistance {
-        largest: there[there.len() - 1],
-        percentile_95: there[k] + part * (next - there[k]),
-        mean: there.iter().sum::<f64>() / there.len() as f64,
-    }))
 }
 
 /// Pixels of the area with a direct neighbour outside it. The edge of the image counts as outside.

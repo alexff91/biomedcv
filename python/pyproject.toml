@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "biomedcv"
-version = "0.1.0"
+version = "0.2.0"
 description = "Computer vision for biomedical images, with a confidence for the results"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,7 +16,8 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 video = ["opencv-python-headless>=4.8"]
-test = ["pytest", "opencv-python-headless>=4.8", "scipy", "scikit-image", "scikit-learn"]
+files = ["nibabel>=5", "pydicom>=2.4"]
+test = ["pytest", "nibabel>=5", "pydicom>=2.4", "opencv-python-headless>=4.8", "scipy", "scikit-image", "scikit-learn"]
 
 [project.urls]
 Repository = "https://github.com/alexff91/biomedcv"
