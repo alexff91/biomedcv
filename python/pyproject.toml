@@ -1,0 +1,28 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
+
+[project]
+name = "biomedcv"
+version = "0.1.0"
+description = "Motion and deformation in biomedical images, with a confidence for every result"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "Aleksandr Fedorov", email = "alexff91@gmail.com" }]
+keywords = ["ultrasound", "elastography", "medical imaging", "microscopy", "motion"]
+classifiers = ["Development Status :: 3 - Alpha", "Intended Audience :: Science/Research", "Programming Language :: Rust"]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+video = ["opencv-python-headless>=4.8"]
+test = ["pytest", "opencv-python-headless>=4.8"]
+
+[project.urls]
+Repository = "https://github.com/alexff91/biomedcv"
+
+[project.scripts]
+biomedcv-stiffness = "biomedcv.video:main"
+
+[tool.maturin]
+module-name = "biomedcv._core"

@@ -1,0 +1,15 @@
+[package]
+name = "biomedcv"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+authors = ["Aleksandr Fedorov <alexff91@gmail.com>"]
+license = "Apache-2.0"
+description = "Motion and deformation in biomedical images, with a confidence for every result"
+repository = "https://github.com/alexff91/biomedcv"
+readme = "README.md"
+keywords = ["ultrasound", "medical-imaging", "motion", "elastography", "microscopy"]
+categories = ["computer-vision", "science"]
+
+[dependencies]
+rayon = "1"
