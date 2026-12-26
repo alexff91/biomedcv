@@ -4,6 +4,7 @@ from typing import NamedTuple
 import numpy as np
 
 from . import _core
+from ._input import grey
 
 
 class Motion(NamedTuple):
@@ -14,13 +15,6 @@ class Motion(NamedTuple):
     step: int
 
 
-def _grey(image):
-    image = np.asarray(image)
-    if image.ndim != 2 or image.dtype != np.uint8:
-        raise TypeError("images must be grey, 8-bit and two-dimensional")
-    return image
-
-
 def track(first, second, half=8, search=6, step=4):
     """Find where each block of `first` is in `second`.
 
@@ -28,7 +22,7 @@ def track(first, second, half=8, search=6, step=4):
     search: largest movement that can be found, in pixels.
     step: distance between the points.
     """
-    return Motion(*_core.track(_grey(first), _grey(second), half, search, step), step)
+    return Motion(*_core.track(grey(first), grey(second), half, search, step), step)
 
 
 def fill_unsure(motion, start=0.5):

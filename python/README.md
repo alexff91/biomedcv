@@ -1,6 +1,6 @@
 # biomedcv (Python)
 
-Motion and deformation in biomedical images, with a confidence for every result. The core is written in Rust.
+Computer vision for biomedical images. Where a result can be wrong, the library says how sure it is. The core is written in Rust.
 
 ## Install from source
 
@@ -15,6 +15,29 @@ import biomedcv
 
 found = biomedcv.track(first, second)      # grey, 8-bit
 better = biomedcv.fill_unsure(found)       # unsure points follow trusted neighbours
+```
+
+## Cells
+
+```python
+labels, count, confidence = biomedcv.find_cells(image)
+for cell in biomedcv.regions(labels, image):
+    print(cell.area, cell.length, cell.width, cell.mean)
+```
+
+## Two visits of one patient
+
+```python
+result = biomedcv.align(first_visit, second_visit)          # "shift", "rigid" or "affine"
+overlay = biomedcv.warp(second_visit, result.matrix, first_visit.shape)
+```
+
+## How good is a segmentation?
+
+```python
+biomedcv.dice(found, truth)
+biomedcv.counts(found, truth).sensitivity
+biomedcv.border_distance(found, truth, spacing=(0.5, 0.5)).percentile_95   # millimetres
 ```
 
 ## Stiff areas in ultrasound video
@@ -48,6 +71,8 @@ The first area comes from you or from any detector.
 
 | Script | What it shows |
 |---|---|
+| `examples/align_images.py` | Alignment of CT, MRI, microscopy and retina images, next to OpenCV |
+| `examples/count_cells.py` | Counting cells that touch each other |
 | `examples/stiff_area.py` | Stiff area in synthetic ultrasound video |
 | `examples/other_images.py` | Movement in CT, MRI, microscopy and retina images |
 | `examples/approaching_car.py` | Time to contact against a rule based on size |

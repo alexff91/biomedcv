@@ -79,3 +79,40 @@ def make_case(seed, snr_db, max_strain=0.02, stiffness=4.0, n_frames=11, strains
         for s in (np.linspace(0, max_strain, n_frames) if strains is None else strains)
     ]
     return Case(np.stack(frames), max_strain * unit, mask)
+
+
+def make_cells(seed, count=60, size=512, radius=(9, 15), touching=0.4, noise=12):
+    """Cells as in fluorescence microscopy: bright, slightly oval, some of them touching.
+
+    Returns the image (uint8) and the true labels. `touching` is the share of cells that are
+    placed next to another cell.
+    """
+    rng = np.random.default_rng(seed)
+    r, c = np.mgrid[0:size, 0:size]
+    labels, light, cells = np.zeros((size, size), np.int32), np.zeros((size, size)), []
+    for _ in range(100 * count):
+        if len(cells) == count:
+            break
+        big = rng.uniform(*radius)
+        if cells and rng.random() < touching:
+            y0, x0, near = cells[rng.integers(len(cells))]
+            turn = rng.uniform(0, 2 * np.pi)
+            gap = 0.92 * (near + big)
+            y, x = y0 + gap * np.sin(turn), x0 + gap * np.cos(turn)
+        else:
+            y, x = rng.uniform(20, size - 20, 2)
+        if not (20 < y < size - 20 and 20 < x < size - 20):
+            continue
+        if any(np.hypot(y - a, x - b) < 0.9 * (big + s) for a, b, s in cells):
+            continue
+        angle, flat = rng.uniform(0, np.pi), rng.uniform(0.8, 1)
+        u = (r - y) * np.cos(angle) + (c - x) * np.sin(angle)
+        v = (c - x) * np.cos(angle) - (r - y) * np.sin(angle)
+        far = np.hypot(u / big, v / (big * flat))
+        new = (far <= 1) & (labels == 0)
+        cells.append((y, x, big))
+        labels[new] = len(cells)
+        light[new] = rng.uniform(110, 190) * (1 - 0.25 * far[new] ** 2)
+    blurred = np.fft.ifft2(np.fft.fft2(light) * np.exp(-2 * (np.pi * 1.2) ** 2 * (
+        np.fft.fftfreq(size)[:, None] ** 2 + np.fft.fftfreq(size)[None] ** 2))).real
+    return np.clip(blurred + 25 + rng.normal(0, noise, light.shape), 0, 255).astype(np.uint8), labels

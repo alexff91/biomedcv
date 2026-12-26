@@ -1,6 +1,6 @@
 # biomedcv (Rust)
 
-Motion and deformation in biomedical images, with a confidence for every result. The only dependency is `rayon`.
+Computer vision for biomedical images. Where a result can be wrong, the library says how sure it is. The only dependency is `rayon`.
 
 ```rust
 use biomedcv::{motion, approach};
